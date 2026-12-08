@@ -395,6 +395,15 @@ input[type="range"] { width: 100%; accent-color: var(--blue); cursor: pointer; }
   transition: background 0.15s;
 }
 .export-btn:hover { background: var(--blue); }
+.export-actions { display: flex; align-items: center; gap: 8px; }
+.wa-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--success); color: white; border: none;
+  padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  font-size: 0.78rem; font-weight: 600; font-family: 'DM Sans', sans-serif;
+  transition: background 0.15s;
+}
+.wa-btn:hover { background: #0b8a5f; }
 .table-scroll { max-height: 380px; overflow-y: auto; }
 .table-scroll::-webkit-scrollbar { width: 4px; }
 .table-scroll::-webkit-scrollbar-thumb { background: var(--sky-deep); border-radius: 4px; }
@@ -732,7 +741,7 @@ footer {
         </div>
 
         <div class="table-wrap">
-          <div class="table-head-bar"><div class="table-head-title">Year-by-Year Projection</div><button class="export-btn" onclick="exportCSV('sipTable','sip')">⬇ Export CSV</button></div>
+          <div class="table-head-bar"><div class="table-head-title">Year-by-Year Projection</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('sipTable','sip')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('sipTable','sip')">⬇ Export CSV</button></div></div>
           <div class="table-scroll"><table><thead id="sipTHead"></thead><tbody id="sipTBody"></tbody></table></div>
         </div>
       </div>
@@ -786,7 +795,7 @@ footer {
           </div>
         </div>
         <div class="table-wrap">
-          <div class="table-head-bar"><div class="table-head-title">Year-by-Year Projection</div><button class="export-btn" onclick="exportCSV('lsTable','lumpsum')">⬇ Export</button></div>
+          <div class="table-head-bar"><div class="table-head-title">Year-by-Year Projection</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('lsTable','lumpsum')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('lsTable','lumpsum')">⬇ Export</button></div></div>
           <div class="table-scroll"><table><thead id="lsTHead"></thead><tbody id="lsTBody"></tbody></table></div>
         </div>
       </div>
@@ -848,7 +857,7 @@ footer {
           </div>
         </div>
         <div class="table-wrap">
-          <div class="table-head-bar"><div class="table-head-title">Phase-by-Phase Projection</div><button class="export-btn" onclick="exportCSV('mpTable','multiphase')">⬇ Export</button></div>
+          <div class="table-head-bar"><div class="table-head-title">Phase-by-Phase Projection</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('mpTable','multiphase')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('mpTable','multiphase')">⬇ Export</button></div></div>
           <div class="table-scroll"><table><thead id="mpTHead"></thead><tbody id="mpTBody"></tbody></table></div>
         </div>
       </div>
@@ -894,7 +903,7 @@ footer {
           </div>
         </div>
         <div class="table-wrap">
-          <div class="table-head-bar"><div class="table-head-title">Amortisation Schedule</div><button class="export-btn" onclick="exportCSV('hlTable','homeloan')">⬇ Export</button></div>
+          <div class="table-head-bar"><div class="table-head-title">Amortisation Schedule</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('hlTable','homeloan')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('hlTable','homeloan')">⬇ Export</button></div></div>
           <div class="table-scroll"><table><thead id="hlTHead"></thead><tbody id="hlTBody"></tbody></table></div>
         </div>
       </div>
@@ -941,7 +950,7 @@ footer {
           </div>
         </div>
         <div class="table-wrap">
-          <div class="table-head-bar"><div class="table-head-title">Projected Amortisation</div><button class="export-btn" onclick="exportCSV('elTable','eligibility')">⬇ Export</button></div>
+          <div class="table-head-bar"><div class="table-head-title">Projected Amortisation</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('elTable','eligibility')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('elTable','eligibility')">⬇ Export</button></div></div>
           <div class="table-scroll"><table><thead id="elTHead"></thead><tbody id="elTBody"></tbody></table></div>
         </div>
       </div>
@@ -1626,14 +1635,31 @@ function chartOpts(n) {
 }
 
 /* ═══ EXPORT CSV ═══ */
-function exportCSV(tableIdPrefix, mode) {
+function buildCSV(tableIdPrefix, mode) {
   const thead = document.getElementById(tableIdPrefix.replace('Table','THead'));
   const tbody = document.getElementById(tableIdPrefix.replace('Table','TBody'));
   const heads = [...thead.querySelectorAll('th')].map(th=>`"${th.innerText.trim()}"`);
   const dataRows = [...tbody.querySelectorAll('tr')].map(tr=>[...tr.querySelectorAll('td')].map(td=>`"${td.innerText.replace(/[₹,]/g,'').trim()}"`).join(','));
-  const csv = [heads.join(','),...dataRows].join('\n');
+  return [heads.join(','),...dataRows].join('\n');
+}
+function exportCSV(tableIdPrefix, mode) {
+  const csv = buildCSV(tableIdPrefix, mode);
   const a = document.createElement('a'); a.download = `nidesh_${mode}.csv`;
   a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.click();
+}
+function sendWhatsApp(tableIdPrefix, mode) {
+  const csv = buildCSV(tableIdPrefix, mode);
+  const fname = `nidesh_${mode}.csv`;
+  const file = new File([csv], fname, {type:'text/csv'});
+  const waNum = '919819590598';
+  // Preferred: native share sheet -> user picks WhatsApp (attaches the file)
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    navigator.share({files:[file], title:`Nidesh ${mode}`, text:`Here is my ${mode} projection from Nidesh Financial`}).catch(()=>{});
+    return;
+  }
+  // Fallback: open WhatsApp with the data as a text message
+  const msg = `*Nidesh Financial — ${mode} projection*\n\n` + csv;
+  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank');
 }
 
 /* ═══ WIRE UP ALL SLIDERS ═══ */
