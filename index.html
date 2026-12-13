@@ -532,6 +532,51 @@ footer {
 .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
 .chart-grid .chart-holder { margin-bottom: 0; }
 @media (max-width: 1000px) { .chart-grid { grid-template-columns: 1fr; } }
+/* ═══ HOME LOAN PREPAYMENT ═══
+   Lets the user log lump-sum prepayments (amount + date) and see how much
+   interest & tenure they save. Reuses brand tokens; no new colors. */
+.pp-section { margin: 1.5rem 0; }
+.pp-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+.pp-title { font-size: 0.8rem; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.06em; }
+.pp-add-btn {
+  background: var(--blue); color: white; border: none; cursor: pointer;
+  padding: 6px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: 600;
+  font-family: 'DM Sans', sans-serif; transition: background 0.15s;
+}
+.pp-add-btn:hover { background: var(--blue-dark); }
+.pp-list { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+.pp-row {
+  display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.6rem; align-items: center;
+  background: white; border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.8rem;
+}
+.pp-row input {
+  font-family: 'DM Sans', sans-serif; font-size: 0.85rem; padding: 7px 10px;
+  border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); background: var(--off-white);
+}
+.pp-row input:focus { outline: none; border-color: var(--blue); }
+.pp-del-btn {
+  background: none; border: none; cursor: pointer; font-size: 1rem; color: var(--text-muted);
+  padding: 4px 8px; border-radius: 6px; transition: background 0.15s;
+}
+.pp-del-btn:hover { background: #FEE2E2; color: var(--danger); }
+.pp-empty { font-size: 0.8rem; color: var(--text-muted); padding: 0.4rem 0.2rem; }
+/* 4-up metrics row for loan savings */
+.metrics-row.metrics-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1000px) { .metrics-row.metrics-4 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .metrics-row.metrics-4 { grid-template-columns: 1fr; } }
+/* ═══ SCROLL REVEAL ═══
+   Metric cards and chart holders fade+slide in as they scroll into view.
+   Numbers "pop" on reveal. Uses only brand-adjacent styling; no new colors. */
+.metric-card, .chart-holder {
+  opacity: 0; transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.metric-card.revealed, .chart-holder.revealed {
+  opacity: 1; transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .metric-card, .chart-holder { opacity: 1; transform: none; transition: none; }
+}
 </style>
 </head>
 <body>
@@ -882,13 +927,20 @@ footer {
           <div class="input-field-wrap"><div class="ifw-meta"><label class="ifw-label">Loan Amount (₹)</label><input type="number" id="hl_amt_num" class="ifw-num" value="5000000" step="100000"></div><input type="range" id="hl_amt_r" min="100000" max="50000000" value="5000000" step="100000"></div>
           <div class="input-field-wrap"><div class="ifw-meta"><label class="ifw-label">Interest Rate (% p.a.)</label><input type="number" id="hl_rate_num" class="ifw-num" value="8.75" step="0.05"></div><input type="range" id="hl_rate_r" min="5" max="20" value="8.75" step="0.05"></div>
           <div class="input-field-wrap"><div class="ifw-meta"><label class="ifw-label">Loan Tenure (Years)</label><input type="number" id="hl_yrs_num" class="ifw-num" value="20" step="1"></div><input type="range" id="hl_yrs_r" min="5" max="30" value="20" step="1"></div>
+          <div class="input-field-wrap"><div class="ifw-meta"><label class="ifw-label">Loan Start Date</label><input type="month" id="hl_start_num" class="ifw-num" value="2024-01"></div></div>
+          <div class="pp-section">
+            <div class="pp-header"><span class="pp-title">💸 Lump-Sum Prepayments</span><button class="pp-add-btn" onclick="addPP()">+ Add Prepayment</button></div>
+            <div class="pp-list" id="pp-list"></div>
+            <div class="pp-empty" id="pp-empty">Log any lump-sum you've paid (or plan to pay) to reduce the loan. This shows the interest & tenure you save.</div>
+          </div>
         </div>
       </div>
       <div>
-        <div class="metrics-row">
+        <div class="metrics-row metrics-4">
           <div class="metric-card mc-blue"><div class="metric-label">Monthly EMI</div><div class="metric-val mv-blue" id="hl_emi">₹0</div><div class="metric-sub" id="hl_emi_sub"></div></div>
           <div class="metric-card mc-red"><div class="metric-label">Total Interest</div><div class="metric-val" style="color:var(--danger)" id="hl_int">₹0</div><div class="metric-sub" id="hl_int_sub"></div></div>
           <div class="metric-card mc-amber"><div class="metric-label">Total Payable</div><div class="metric-val mv-amber" id="hl_tot">₹0</div><div class="metric-sub">Principal + interest</div></div>
+          <div class="metric-card mc-green"><div class="metric-label">Interest Saved</div><div class="metric-val mv-green" id="hl_saved">₹0</div><div class="metric-sub" id="hl_saved_sub">With prepayments</div></div>
         </div>
         <div class="ai-card"><div class="ai-card-header"><span class="ai-badge">✨ AI Insight</span><h4>Loan Analysis</h4></div><div class="ai-insights" id="hl-insights-list"></div></div>
         <div class="chart-grid">
@@ -900,6 +952,10 @@ footer {
             <div class="chart-holder-title">Principal vs Interest Paid
     <div class="legend-row"><div class="legend-item"><div class="legend-dot" style="background:#10B981"></div>Principal</div><div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div>Interest</div></div></div>
             <div class="chart-wrap"><canvas id="hlChart2" role="img" aria-label="Home loan principal vs interest chart">Loan split</canvas></div>
+          </div>
+          <div class="chart-holder">
+            <div class="chart-holder-title">Balance: With vs Without Prepayments</div>
+            <div class="chart-wrap"><canvas id="hlChart3" role="img" aria-label="Home loan balance with vs without prepayment chart">Balance comparison</canvas></div>
           </div>
         </div>
         <div class="table-wrap">
@@ -1173,6 +1229,58 @@ function makeChart(canvasId, config) {
   if (!ctx) return;
   if (charts[canvasId]) charts[canvasId].destroy();
   charts[canvasId] = new Chart(ctx, config);
+  // After a chart is (re)built, ensure its holder is revealed and animate it in
+  const holder = ctx.closest('.chart-holder');
+  if (holder) {
+    holder.classList.add('revealed');
+    holder.style.opacity = '0';
+    holder.style.transform = 'translateY(14px)';
+    requestAnimationFrame(() => { holder.style.opacity = '1'; holder.style.transform = 'translateY(0)'; });
+  }
+}
+
+/* ═══ SCROLL REVEAL + NUMBER POP ═══ */
+function initReveal() {
+  const els = document.querySelectorAll('.metric-card, .chart-holder');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('revealed');
+        // Pop the numbers inside a metric card as it reveals
+        if (e.target.classList.contains('metric-card')) {
+          e.target.querySelectorAll('.metric-val').forEach(v => popMetric(v));
+        }
+        io.unobserve(e.target);
+      }
+    });
+  }, {threshold: 0.15});
+  els.forEach(el => io.observe(el));
+}
+/* Count up a metric value from 0 to its numeric target over ~0.8s when revealed.
+   The metric value text is already formatted (₹xx.xx L) — we re-render it live. */
+function popMetric(el) {
+  if (!el || el.dataset.popped === '1') return;
+  el.dataset.popped = '1';
+  const txt = el.textContent;
+  // Extract the numeric part to animate; keep the prefix/suffix
+  const m = txt.match(/^([^\d]*)([\d.,]+)(.*)$/);
+  if (!m) return;
+  const prefix = m[1], raw = m[2], suffix = m[3];
+  const target = parseFloat(raw.replace(/,/g,''));
+  if (isNaN(target)) return;
+  const start = performance.now(), dur = 800;
+  function step(now) {
+    const p = Math.min(1, (now-start)/dur);
+    const eased = 1 - Math.pow(1-p, 3);
+    const val = target * eased;
+    // Reformat to match original scale (keep decimals as in raw)
+    const dec = raw.includes('.') ? raw.split('.')[1].length : 0;
+    const shown = dec>0 ? val.toFixed(dec) : Math.round(val).toString();
+    el.textContent = prefix + shown + suffix;
+    if (p < 1) requestAnimationFrame(step);
+    else el.textContent = txt; // restore exact formatted value
+  }
+  requestAnimationFrame(step);
 }
 
 function chartColors(colors) {
@@ -1183,6 +1291,18 @@ function chartColors(colors) {
     return g;
   });
 }
+/* ═══ BRAND SERIES PALETTE ═══
+   A tight, brand-consistent palette for multi-series charts. Extends the
+   existing tokens (blue/teal/green/amber) rather than introducing new hues,
+   so the minimal look holds while series stay distinguishable. */
+const SERIES = [
+  {line:'#2563EB', fill:'rgba(37,99,235,0.09)', bar:'rgba(37,99,235,0.75)'},
+  {line:'#0EA5E9', fill:'rgba(14,165,233,0.09)', bar:'rgba(14,165,233,0.7)'},
+  {line:'#10B981', fill:'rgba(16,185,129,0.09)', bar:'rgba(16,185,129,0.75)'},
+  {line:'#F59E0B', fill:'rgba(245,158,11,0.09)', bar:'rgba(245,158,11,0.7)'},
+  {line:'#8B5CF6', fill:'rgba(139,92,246,0.09)', bar:'rgba(139,92,246,0.7)'},
+  {line:'#EF4444', fill:'rgba(239,68,68,0.09)', bar:'rgba(239,68,68,0.7)'},
+];
 
 /* ═══ PAGE ROUTING ═══ */
 const pageMap = {
@@ -1314,12 +1434,17 @@ function getMPInsights(peak, paid, term, sipYears, pauseYears, swpYears, swp, de
   return insights;
 }
 
-function getHLInsights(loanAmt, rate, years, emi, totalInt) {
+function getHLInsights(loanAmt, rate, years, emi, totalInt, interestSaved, yearsSaved, preps) {
   const insights = [];
   const intRatio = totalInt / loanAmt;
   insights.push({icon:'🏠', text:`<strong>Total cost of your home loan: ${fmt(loanAmt + totalInt)}.</strong> For a ₹${fmt(loanAmt)} loan, you pay back ${fmt(totalInt)} extra as interest — ${(intRatio*100).toFixed(0)}% of your original loan amount.`});
   if (intRatio > 1.0) insights.push({icon:'⚠️', text:`<strong>You pay back over 2x the loan amount.</strong> At ${rate}% for ${years} years, interest costs are significant. Consider increasing EMI by 10-15% to close the loan 4–6 years early.`});
   if (rate > 8.5) insights.push({icon:'💡', text:`<strong>Rate is above current market average (~8.5%).</strong> Even 0.5% reduction in rate saves lakhs over the tenure. Ask our expert advisor to compare rates across HDFC, SBI, Kotak, and Axis Bank.`});
+  if (preps && preps.length > 0) {
+    insights.push({icon:'💸', text:`<strong>You save ${fmt(interestSaved)} in interest</strong> with your ${preps.length} lump-sum prepayment(s) — closing the loan ${yearsSaved.toFixed(1)} years earlier. Every rupee you prepay earns a guaranteed ${rate}% (your loan rate) — a better return than most FD/PPF options.`});
+  } else {
+    insights.push({icon:'💸', text:`<strong>Prepay your home loan to save big.</strong> Add lump-sum prepayments above to see the exact interest and years you save. Even one ₹5L prepayment in the first few years typically saves ₹8–10L in interest.`});
+  }
   insights.push({icon:'📊', text:`<strong>Tax benefit on home loan:</strong> Principal repayment (up to ₹1.5L) under 80C and interest (up to ₹2L) under Section 24 can save you ₹50,000–₹1L in taxes annually during early years.`});
   return insights;
 }
@@ -1363,8 +1488,8 @@ function calcSIP() {
   makeChart('sipChart', {
     type:'line',
     data:{labels, datasets:[
-      {label:'Invested',data:invData,borderColor:'#10B981',backgroundColor:'rgba(16,185,129,0.08)',borderWidth:2,fill:true,tension:0.3,pointRadius:2},
-      {label:'Corpus',data:corpData,borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,0.06)',borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}
+      {label:'Invested',data:invData,borderColor:SERIES[2].line,backgroundColor:SERIES[2].fill,borderWidth:2,fill:true,tension:0.3,pointRadius:2},
+      {label:'Corpus',data:corpData,borderColor:SERIES[0].line,backgroundColor:SERIES[0].fill,borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}
     ]},
     options:chartOpts(labels.length)
   });
@@ -1374,8 +1499,8 @@ function calcSIP() {
   makeChart('sipChart2', {
     type:'bar',
     data:{labels,datasets:[
-      {label:'Invested',data:invData,backgroundColor:'rgba(16,185,129,0.75)',borderRadius:4},
-      {label:'Returns',data:retData,backgroundColor:'rgba(37,99,235,0.75)',borderRadius:4}
+      {label:'Invested',data:invData,backgroundColor:SERIES[2].bar,borderRadius:4},
+      {label:'Returns',data:retData,backgroundColor:SERIES[0].bar,borderRadius:4}
     ]},
     options:barOpts(labels.length,true)
   });
@@ -1477,7 +1602,7 @@ function calcMP() {
   renderInsights('mp-insights-list', getMPInsights(peak, paid, corpus, ySIP, yPause, ySWP, initSwp, corpus < 1));
   document.getElementById('mpTBody').innerHTML = rows;
 
-  const datasets = [{label:'Corpus Value',data,borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,0.08)',borderWidth:2.5,fill:true,tension:0.3,pointRadius:1}];
+  const datasets = [{label:'Corpus Value',data,borderColor:SERIES[0].line,backgroundColor:SERIES[0].fill,borderWidth:2.5,fill:true,tension:0.3,pointRadius:1}];
   if (deplYr) {
     const dep = Array(total).fill(null); dep[deplYr-1] = data[deplYr-1];
     datasets.push({label:'⚠ Depletion Start',data:dep,borderColor:'#EF4444',borderWidth:0,backgroundColor:'transparent',fill:false,pointRadius:8,pointBackgroundColor:'#EF4444',pointStyle:'triangle'});
@@ -1490,49 +1615,140 @@ function calcMP() {
     type:'bar',
     data:{labels,datasets:[
       {label:'Net Cash Flow',data:cfData,backgroundColor:cfData.map(v=>v>=0?'rgba(16,185,129,0.7)':'rgba(239,68,68,0.7)'),borderRadius:4},
-      {label:'Corpus',data:data,borderColor:'#2563EB',backgroundColor:'transparent',type:'line',borderWidth:2.5,tension:0.3,pointRadius:1}
+      {label:'Corpus',data:data,borderColor:SERIES[0].line,backgroundColor:'transparent',type:'line',borderWidth:2.5,tension:0.3,pointRadius:1}
     ]},
     options:barOpts(labels.length,true)
   });
 }
 
 /* ═══ HOME LOAN CALC ═══ */
+let prepayments = [];  // [{amount, date}] where date is 'YYYY-MM'
+function addPP() {
+  const list = document.getElementById('pp-list');
+  const row = document.createElement('div');
+  row.className = 'pp-row';
+  row.innerHTML = `<input type="number" class="pp-amt" placeholder="Amount (₹)" min="0" step="10000"><input type="month" class="pp-date" value="${currentPPDate()}"><button class="pp-del-btn" onclick="this.closest('.pp-row').remove(); syncPP(); calcHL();">✕</button>`;
+  list.appendChild(row);
+  document.getElementById('pp-empty').style.display = 'none';
+  syncPP(); calcHL();
+}
+function currentPPDate() {
+  const start = document.getElementById('hl_start_num');
+  if (start && start.value) return start.value;
+  const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function syncPP() {
+  prepayments = [];
+  document.querySelectorAll('#pp-list .pp-row').forEach(r => {
+    const amt = parseFloat(r.querySelector('.pp-amt').value)||0;
+    const date = r.querySelector('.pp-date').value||'';
+    if (amt>0 && date) prepayments.push({amount:amt, date});
+  });
+  const empty = document.getElementById('pp-empty');
+  if (empty) empty.style.display = prepayments.length ? 'none' : '';
+}
 function calcHL() {
   const P = gN('hl_amt_num'), ar = gN('hl_rate_num'), yrs = gN('hl_yrs_num');
   const mR = (ar/12)/100, n = yrs*12;
   const emi = (P * mR * Math.pow(1+mR,n)) / (Math.pow(1+mR,n)-1);
-  let balance = P, totalInt = 0, labels = [], data = [], rows = '';
-  document.getElementById('hlTHead').innerHTML = '<tr><th>Year</th><th>Annual EMI</th><th>Principal Paid</th><th>Interest Paid</th><th>Balance</th></tr>';
-
-  const pData=[], iData=[];
-  for (let y = 1; y <= yrs; y++) {
-    let pP=0, iP=0;
-    for (let m = 1; m <= 12; m++) { const im=balance*mR, pm=emi-im; iP+=im; pP+=pm; balance-=pm; if(balance<0)balance=0; }
-    totalInt += iP;
-    labels.push('Yr '+y); data.push(Math.round(balance)); pData.push(Math.round(pP)); iData.push(Math.round(iP));
-    rows += `<tr><td><strong>Yr ${y}</strong></td><td>${fmt(emi*12)}</td><td style="color:#10B981;font-weight:600">${fmt(pP)}</td><td style="color:#EF4444;font-weight:600">${fmt(iP)}</td><td><strong>${fmt(balance)}</strong></td></tr>`;
-  }
+  // Build the baseline (no prepayment) schedule for comparison
+  const base = amortize(P, mR, n, emi, []);
+  // Apply prepayments sorted by date; they reduce principal (and shorten tenure by keeping EMI constant)
+  const sorted = [...prepayments].sort((a,b)=>a.date.localeCompare(b.date));
+  const prep = amortize(P, mR, n, emi, sorted);
+  const totalInt = base.totalInt, totalIntPrep = prep.totalInt;
+  const interestSaved = totalInt - totalIntPrep;
+  const monthsSaved = base.nPaid - prep.nPaid;
+  const yearsSaved = monthsSaved/12;
 
   document.getElementById('hl_emi').textContent = fmt(emi);
   document.getElementById('hl_emi_sub').textContent = `For ${yrs}-year loan`;
-  document.getElementById('hl_int').textContent = fmt(totalInt);
-  document.getElementById('hl_int_sub').textContent = `${(totalInt/P*100).toFixed(0)}% of principal`;
-  document.getElementById('hl_tot').textContent = fmt(P + totalInt);
+  document.getElementById('hl_int').textContent = fmt(totalIntPrep);
+  document.getElementById('hl_int_sub').textContent = `${(totalIntPrep/P*100).toFixed(0)}% of principal`;
+  document.getElementById('hl_tot').textContent = fmt(P + totalIntPrep);
+  document.getElementById('hl_saved').textContent = fmt(interestSaved);
+  document.getElementById('hl_saved_sub').textContent = prepayments.length ? `${fmt(prep.totalPaid - P)} paid, ${yearsSaved.toFixed(1)} yr ${monthsSaved>=12?'':'s'} earlier` : 'No prepayments yet';
 
-  renderInsights('hl-insights-list', getHLInsights(P, ar, yrs, emi, totalInt));
+  renderInsights('hl-insights-list', getHLInsights(P, ar, yrs, emi, totalIntPrep, interestSaved, yearsSaved, prepayments));
+
+  // Table: use the prepayment schedule (yearly)
+  let rows = '';
+  document.getElementById('hlTHead').innerHTML = '<tr><th>Year</th><th>Annual EMI</th><th>Principal Paid</th><th>Interest Paid</th><th>Balance</th></tr>';
+  prep.yearly.forEach(y => {
+    rows += `<tr><td><strong>Yr ${y.year}</strong></td><td>${fmt(y.emi*12)}</td><td style="color:#10B981;font-weight:600">${fmt(y.pP)}</td><td style="color:#EF4444;font-weight:600">${fmt(y.iP)}</td><td><strong>${fmt(y.balance)}</strong></td></tr>`;
+  });
   document.getElementById('hlTBody').innerHTML = rows;
 
-  makeChart('hlChart', {type:'line',data:{labels,datasets:[{label:'Outstanding Balance',data,borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,0.07)',borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}]},options:chartOpts(yrs)});
+  const labels = base.yearly.map(y=>'Yr '+y.year);
+  const baseBal = base.yearly.map(y=>y.balance);
+  const prepBal = prep.yearly.map(y=>y.balance);
 
-  // Complementary: where each year's EMI goes (principal vs interest)
+  makeChart('hlChart', {
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Without Prepayment',data:baseBal,borderColor:'#94A3B8',backgroundColor:'rgba(148,163,184,0.07)',borderWidth:2,fill:true,tension:0.3,pointRadius:2,borderDash:[5,4]},
+      {label:'With Prepayment',data:prepBal,borderColor:SERIES[0].line,backgroundColor:SERIES[0].fill,borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}
+    ]},
+    options:Object.assign({}, chartOpts(yrs), {plugins:{legend:{display:true,position:'top',labels:{color:'#334155',font:{size:11},boxWidth:12,boxHeight:12,usePointStyle:true}}}})
+  });
+
+  // Complementary: where each year's EMI goes (principal vs interest) — prepayment schedule
   makeChart('hlChart2', {
     type:'bar',
-    data:{labels,datasets:[
-      {label:'Principal Paid',data:pData,backgroundColor:'rgba(16,185,129,0.75)',borderRadius:4},
-      {label:'Interest Paid',data:iData,backgroundColor:'rgba(239,68,68,0.7)',borderRadius:4}
+    data:{labels:labels,datasets:[
+      {label:'Principal Paid',data:prep.yearly.map(y=>y.pP),backgroundColor:SERIES[2].bar,borderRadius:4},
+      {label:'Interest Paid',data:prep.yearly.map(y=>y.iP),backgroundColor:SERIES[5].bar,borderRadius:4}
     ]},
     options:barOpts(yrs,true)
   });
+
+  // New: balance with vs without (line comparison) — distinct colors
+  makeChart('hlChart3', {
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'Original',data:baseBal,borderColor:SERIES[3].line,backgroundColor:SERIES[3].fill,borderWidth:2,fill:true,tension:0.3,pointRadius:2,borderDash:[6,4]},
+      {label:'With Prepayments',data:prepBal,borderColor:SERIES[2].line,backgroundColor:SERIES[2].fill,borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}
+    ]},
+    options:Object.assign({}, chartOpts(yrs), {plugins:{legend:{display:true,position:'top',labels:{color:'#334155',font:{size:11},boxWidth:12,boxHeight:12,usePointStyle:true}}}})
+  });
+}
+
+/* Amortisation engine that applies a set of lump-sum prepayments (sorted by date)
+   and returns the yearly schedule + totals. Keeping EMI constant, prepayments
+   reduce the outstanding principal and shorten the loan. */
+function amortize(P, mR, n, emi, preps) {
+  let balance = P, totalInt = 0, totalPaid = 0, months = 0;
+  const yearly = [];
+  let pP=0, iP=0, year=1, paid=false;
+  // Convert prepayments to month indices (1-based) from the loan start
+  const startEl = document.getElementById('hl_start_num');
+  const startStr = startEl && startEl.value ? startEl.value : '2024-01';
+  const startY = parseInt(startStr.slice(0,4)), startM = parseInt(startStr.slice(5,7));
+  const prepByMonth = preps.map(p => {
+    const py = parseInt(p.date.slice(0,4)), pm = parseInt(p.date.slice(5,7));
+    const idx = (py-startY)*12 + (pm-startM) + 1; // month number from loan start
+    return {amount:p.amount, idx:Math.max(1, idx)};
+  }).filter(p=>p.idx<=n);
+
+  for (let m = 1; m <= n && balance > 0.5; m++) {
+    const im = balance*mR;
+    let pm = emi - im;
+    if (pm > balance) pm = balance;
+    iP += im; pP += pm; totalInt += im; totalPaid += emi < balance ? emi : pm + im;
+    balance -= pm;
+    if (balance < 0) balance = 0;
+    months = m;
+    // Apply prepayments falling in this month (after the EMI)
+    prepByMonth.forEach(p => {
+      if (p.idx === m && balance > 0) { balance = Math.max(0, balance - p.amount); }
+    });
+    if (m % 12 === 0 || balance <= 0.5) {
+      yearly.push({year, emi, pP:Math.round(pP), iP:Math.round(iP), balance:Math.round(balance)});
+      pP=0; iP=0; year++;
+      if (balance <= 0.5) { paid=true; }
+    }
+  }
+  return {yearly, totalInt:Math.round(totalInt), totalPaid:Math.round(totalPaid), nPaid:months};
 }
 
 /* ═══ ELIGIBILITY CALC ═══ */
@@ -1736,11 +1952,18 @@ function wireAll() {
   pairs.forEach(([base, slider, calc]) =>
     wireSlider(base+'_num', slider, calc, isSmart(base)));
   document.getElementById('m_stepType')?.addEventListener('change', calcMP);
+  // Loan start date & prepayment inputs recalc the schedule
+  document.getElementById('hl_start_num')?.addEventListener('change', calcHL);
+  document.getElementById('hl_start_num')?.addEventListener('input', calcHL);
+  // Prepayment rows (amount/date) recalc live
+  document.getElementById('pp-list')?.addEventListener('input', () => { syncPP(); calcHL(); });
+  document.getElementById('pp-list')?.addEventListener('change', () => { syncPP(); calcHL(); });
 }
 
 window.onload = () => {
   wireAll();
   buildHeroChart();
+  initReveal();
 };
 
 </script>
