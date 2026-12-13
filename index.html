@@ -560,6 +560,42 @@ footer {
 }
 .pp-del-btn:hover { background: #FEE2E2; color: var(--danger); }
 .pp-empty { font-size: 0.8rem; color: var(--text-muted); padding: 0.4rem 0.2rem; }
+/* ═══ HOME LOAN VIEW TOGGLE ═══
+   Yearly / Monthly switch for the amortisation schedule. Pill-style segmented
+   control reusing brand blue. */
+.view-toggle { display: inline-flex; background: var(--sky); border-radius: 100px; padding: 4px; margin-bottom: 1.25rem; gap: 4px; }
+.view-btn {
+  font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 600;
+  padding: 7px 20px; border-radius: 100px; border: none; cursor: pointer;
+  background: transparent; color: var(--text-mid); transition: all 0.2s;
+}
+.view-btn.active { background: var(--blue); color: white; box-shadow: 0 2px 8px rgba(37,99,235,0.3); }
+.view-btn:not(.active):hover { color: var(--blue); }
+/* ═══ PREPAYMENT BENEFIT PANEL ═══
+   Tells the user BOTH what prepayments save in interest AND how much tenure
+   they cut, plus the effective return on the prepaid money. Brand gradient. */
+.benefit-panel {
+  background: linear-gradient(135deg, #EFF6FF 0%, #ECFDF5 100%);
+  border: 1.5px solid var(--blue-light); border-radius: var(--r-xl);
+  padding: 1.5rem; margin-bottom: 1.5rem;
+}
+.benefit-head { display: flex; align-items: center; gap: 10px; margin-bottom: 1.1rem; flex-wrap: wrap; }
+.benefit-badge {
+  background: var(--blue); color: white; font-size: 0.72rem; font-weight: 700;
+  letter-spacing: 0.05em; padding: 4px 12px; border-radius: 20px; text-transform: uppercase;
+}
+.benefit-sub { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+.benefit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.benefit-cell { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 1rem; text-align: center; }
+.benefit-num { font-family: 'DM Serif Display', serif; font-size: 1.5rem; font-weight: 700; }
+.benefit-cell:nth-child(1) .benefit-num { color: var(--success); }
+.benefit-cell:nth-child(2) .benefit-num { color: var(--blue); }
+.benefit-cell:nth-child(3) .benefit-num { color: var(--gold); }
+.benefit-label { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-top: 4px; }
+.benefit-note { font-size: 0.8rem; color: var(--text-mid); margin-top: 1rem; line-height: 1.5; }
+@media (max-width: 700px) { .benefit-grid { grid-template-columns: 1fr; } }
+/* ═══ HERO CHART ═══ */
+.chart-wrap-hero { height: 340px; }
 /* 4-up metrics row for loan savings */
 .metrics-row.metrics-4 { grid-template-columns: repeat(4, 1fr); }
 @media (max-width: 1000px) { .metrics-row.metrics-4 { grid-template-columns: 1fr 1fr; } }
@@ -918,7 +954,7 @@ footer {
     <div class="calc-page-header">
       <button class="back-btn" onclick="showPage('home')">← Back to Home</button>
       <h2>Home Loan EMI Calculator</h2>
-      <p>Monthly EMI · Total interest outgo · Complete amortisation schedule</p>
+      <p>Monthly EMI · Interest saved by prepayments · See it monthly or yearly</p>
     </div>
     <div class="calc-layout wide">
       <div>
@@ -936,30 +972,35 @@ footer {
         </div>
       </div>
       <div>
+        <!-- View toggle: yearly (default) or monthly -->
+        <div class="view-toggle" role="tablist" aria-label="Schedule view">
+          <button class="view-btn active" id="hl-view-yearly" onclick="setHLView('yearly')">Yearly</button>
+          <button class="view-btn" id="hl-view-monthly" onclick="setHLView('monthly')">Monthly</button>
+        </div>
         <div class="metrics-row metrics-4">
           <div class="metric-card mc-blue"><div class="metric-label">Monthly EMI</div><div class="metric-val mv-blue" id="hl_emi">₹0</div><div class="metric-sub" id="hl_emi_sub"></div></div>
           <div class="metric-card mc-red"><div class="metric-label">Total Interest</div><div class="metric-val" style="color:var(--danger)" id="hl_int">₹0</div><div class="metric-sub" id="hl_int_sub"></div></div>
           <div class="metric-card mc-amber"><div class="metric-label">Total Payable</div><div class="metric-val mv-amber" id="hl_tot">₹0</div><div class="metric-sub">Principal + interest</div></div>
           <div class="metric-card mc-green"><div class="metric-label">Interest Saved</div><div class="metric-val mv-green" id="hl_saved">₹0</div><div class="metric-sub" id="hl_saved_sub">With prepayments</div></div>
         </div>
-        <div class="ai-card"><div class="ai-card-header"><span class="ai-badge">✨ AI Insight</span><h4>Loan Analysis</h4></div><div class="ai-insights" id="hl-insights-list"></div></div>
-        <div class="chart-grid">
-          <div class="chart-holder">
-            <div class="chart-holder-title">Outstanding Balance Over Years</div>
-            <div class="chart-wrap"><canvas id="hlChart" role="img" aria-label="Home loan balance chart">Loan balance chart</canvas></div>
+        <!-- Benefit panel: shows both interest saved AND tenure reduced, plus ROI on prepaid money -->
+        <div class="benefit-panel" id="hl-benefit">
+          <div class="benefit-head"><span class="benefit-badge">💎 Your Prepayment Benefit</span><span class="benefit-sub" id="hl_benefit_sub"></span></div>
+          <div class="benefit-grid">
+            <div class="benefit-cell"><div class="benefit-num" id="hl_benefit_int">₹0</div><div class="benefit-label">Interest Saved</div></div>
+            <div class="benefit-cell"><div class="benefit-num" id="hl_benefit_tenure">0</div><div class="benefit-label">Tenure Reduced</div></div>
+            <div class="benefit-cell"><div class="benefit-num" id="hl_benefit_roi">0x</div><div class="benefit-label">Return on Prepaid</div></div>
           </div>
-          <div class="chart-holder">
-            <div class="chart-holder-title">Principal vs Interest Paid
-    <div class="legend-row"><div class="legend-item"><div class="legend-dot" style="background:#10B981"></div>Principal</div><div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div>Interest</div></div></div>
-            <div class="chart-wrap"><canvas id="hlChart2" role="img" aria-label="Home loan principal vs interest chart">Loan split</canvas></div>
-          </div>
-          <div class="chart-holder">
-            <div class="chart-holder-title">Balance: With vs Without Prepayments</div>
-            <div class="chart-wrap"><canvas id="hlChart3" role="img" aria-label="Home loan balance with vs without prepayment chart">Balance comparison</canvas></div>
-          </div>
+          <div class="benefit-note" id="hl_benefit_note"></div>
         </div>
+        <div class="ai-card"><div class="ai-card-header"><span class="ai-badge">✨ AI Insight</span><h4>Loan Analysis</h4></div><div class="ai-insights" id="hl-insights-list"></div></div>
+        <!-- Single futuristic hero chart showing everything -->
+        <div class="chart-holder">
+          <div class="chart-holder-title">Balance & Interest: With vs Without Prepayments</div>
+            <div class="chart-wrap chart-wrap-hero"><canvas id="hlChart" role="img" aria-label="Home loan with vs without prepayment chart">Home loan comparison</canvas></div>
+          </div>
         <div class="table-wrap">
-          <div class="table-head-bar"><div class="table-head-title">Amortisation Schedule</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('hlTable','homeloan')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('hlTable','homeloan')">⬇ Export</button></div></div>
+          <div class="table-head-bar"><div class="table-head-title" id="hlTableTitle">Amortisation Schedule (Yearly)</div><div class="export-actions"><button class="wa-btn" onclick="sendWhatsApp('hlTable','homeloan')">💬 Send on WhatsApp</button><button class="export-btn" onclick="exportCSV('hlTable','homeloan')">⬇ Export</button></div></div>
           <div class="table-scroll"><table><thead id="hlTHead"></thead><tbody id="hlTBody"></tbody></table></div>
         </div>
       </div>
@@ -1261,6 +1302,8 @@ function initReveal() {
 function popMetric(el) {
   if (!el || el.dataset.popped === '1') return;
   el.dataset.popped = '1';
+  // Invalidate any in-flight animation for this element (a recalc may run mid-pop).
+  const token = (el.__popToken = (el.__popToken||0) + 1);
   const txt = el.textContent;
   // Extract the numeric part to animate; keep the prefix/suffix
   const m = txt.match(/^([^\d]*)([\d.,]+)(.*)$/);
@@ -1270,6 +1313,7 @@ function popMetric(el) {
   if (isNaN(target)) return;
   const start = performance.now(), dur = 800;
   function step(now) {
+    if (el.__popToken !== token) return; // superseded by a newer value
     const p = Math.min(1, (now-start)/dur);
     const eased = 1 - Math.pow(1-p, 3);
     const val = target * eased;
@@ -1278,9 +1322,19 @@ function popMetric(el) {
     const shown = dec>0 ? val.toFixed(dec) : Math.round(val).toString();
     el.textContent = prefix + shown + suffix;
     if (p < 1) requestAnimationFrame(step);
-    else el.textContent = txt; // restore exact formatted value
+    else { el.textContent = txt; el.dataset.popped = '0'; }
   }
+  // Safety: if rAF is throttled (background tab / headless), land on the final
+  // value. Guarded by token so a recalc that wrote a newer value isn't clobbered.
+  setTimeout(() => { if (el.__popToken === token) { el.textContent = txt; el.dataset.popped = '0'; } }, dur + 150);
   requestAnimationFrame(step);
+}
+/* Called by recalc functions (e.g. calcHL) when they write a fresh value:
+   invalidates any running pop animation for the element so it can't overwrite. */
+function cancelPop(el) {
+  if (!el) return;
+  el.__popToken = (el.__popToken||0) + 1;
+  el.dataset.popped = '0';
 }
 
 function chartColors(colors) {
@@ -1647,69 +1701,88 @@ function syncPP() {
   const empty = document.getElementById('pp-empty');
   if (empty) empty.style.display = prepayments.length ? 'none' : '';
 }
+let hlView = 'yearly';
+function setHLView(v) {
+  hlView = v;
+  document.getElementById('hl-view-yearly').classList.toggle('active', v==='yearly');
+  document.getElementById('hl-view-monthly').classList.toggle('active', v==='monthly');
+  document.getElementById('hlTableTitle').textContent = 'Amortisation Schedule (' + (v==='monthly'?'Monthly':'Yearly') + ')';
+  calcHL();
+}
 function calcHL() {
   const P = gN('hl_amt_num'), ar = gN('hl_rate_num'), yrs = gN('hl_yrs_num');
   const mR = (ar/12)/100, n = yrs*12;
   const emi = (P * mR * Math.pow(1+mR,n)) / (Math.pow(1+mR,n)-1);
-  // Build the baseline (no prepayment) schedule for comparison
+  // Baseline (no prepayment) and prepayment schedules
   const base = amortize(P, mR, n, emi, []);
-  // Apply prepayments sorted by date; they reduce principal (and shorten tenure by keeping EMI constant)
   const sorted = [...prepayments].sort((a,b)=>a.date.localeCompare(b.date));
   const prep = amortize(P, mR, n, emi, sorted);
   const totalInt = base.totalInt, totalIntPrep = prep.totalInt;
   const interestSaved = totalInt - totalIntPrep;
   const monthsSaved = base.nPaid - prep.nPaid;
   const yearsSaved = monthsSaved/12;
+  // Return on prepaid money = interest saved / total prepaid (annualised if tenure short)
+  const totalPrepaid = sorted.reduce((s,p)=>s+p.amount, 0);
+  const roi = totalPrepaid > 0 ? interestSaved / totalPrepaid : 0;
 
   document.getElementById('hl_emi').textContent = fmt(emi);
+  cancelPop(document.getElementById('hl_emi'));
   document.getElementById('hl_emi_sub').textContent = `For ${yrs}-year loan`;
   document.getElementById('hl_int').textContent = fmt(totalIntPrep);
+  cancelPop(document.getElementById('hl_int'));
   document.getElementById('hl_int_sub').textContent = `${(totalIntPrep/P*100).toFixed(0)}% of principal`;
   document.getElementById('hl_tot').textContent = fmt(P + totalIntPrep);
+  cancelPop(document.getElementById('hl_tot'));
   document.getElementById('hl_saved').textContent = fmt(interestSaved);
-  document.getElementById('hl_saved_sub').textContent = prepayments.length ? `${fmt(prep.totalPaid - P)} paid, ${yearsSaved.toFixed(1)} yr ${monthsSaved>=12?'':'s'} earlier` : 'No prepayments yet';
+  cancelPop(document.getElementById('hl_saved'));
+  document.getElementById('hl_saved_sub').textContent = prepayments.length ? `${yearsSaved.toFixed(1)} yr earlier` : 'No prepayments yet';
+  document.getElementById('hl_benefit_int').textContent = fmt(interestSaved);
+  document.getElementById('hl_benefit_tenure').textContent = prepayments.length ? yearsSaved.toFixed(1) + ' yr' : '0 yr';
+  document.getElementById('hl_benefit_roi').textContent = prepayments.length ? roi.toFixed(1) + 'x' : '—';
+  document.getElementById('hl_benefit_sub').textContent = prepayments.length ? `${fmt(totalPrepaid)} prepaid` : 'Add prepayments to see the benefit';
+  document.getElementById('hl_benefit_note').innerHTML = prepayments.length
+    ? `<strong>${fmt(interestSaved)}</strong> saved & loan closes <strong>${yearsSaved.toFixed(1)} years</strong> earlier. That's a <strong>${(roi*100).toFixed(0)}%</strong> guaranteed return on your ${fmt(totalPrepaid)} — better than most FDs or PPF at today's rates.`
+    : `Even a small prepayment early in the loan saves the most interest. Try adding one above.`;
 
   renderInsights('hl-insights-list', getHLInsights(P, ar, yrs, emi, totalIntPrep, interestSaved, yearsSaved, prepayments));
 
-  // Table: use the prepayment schedule (yearly)
-  let rows = '';
-  document.getElementById('hlTHead').innerHTML = '<tr><th>Year</th><th>Annual EMI</th><th>Principal Paid</th><th>Interest Paid</th><th>Balance</th></tr>';
-  prep.yearly.forEach(y => {
-    rows += `<tr><td><strong>Yr ${y.year}</strong></td><td>${fmt(y.emi*12)}</td><td style="color:#10B981;font-weight:600">${fmt(y.pP)}</td><td style="color:#EF4444;font-weight:600">${fmt(y.iP)}</td><td><strong>${fmt(y.balance)}</strong></td></tr>`;
-  });
+  // Table: monthly or yearly
+  const monthly = prep.monthly;
+  let rows = '', thead;
+  if (hlView === 'monthly') {
+    thead = '<tr><th>Month</th><th>EMI</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>';
+    monthly.forEach(r => {
+      rows += `<tr><td><strong>${r.mLabel}</strong></td><td>${fmt(r.emi)}</td><td style="color:#10B981;font-weight:600">${fmt(r.prin)}</td><td style="color:#EF4444;font-weight:600">${fmt(r.int)}</td><td><strong>${fmt(r.bal)}</strong></td></tr>`;
+    });
+  } else {
+    thead = '<tr><th>Year</th><th>Annual EMI</th><th>Principal Paid</th><th>Interest Paid</th><th>Balance</th></tr>';
+    prep.yearly.forEach(y => {
+      rows += `<tr><td><strong>Yr ${y.year}</strong></td><td>${fmt(y.emi*12)}</td><td style="color:#10B981;font-weight:600">${fmt(y.pP)}</td><td style="color:#EF4444;font-weight:600">${fmt(y.iP)}</td><td><strong>${fmt(y.balance)}</strong></td></tr>`;
+    });
+  }
+  document.getElementById('hlTHead').innerHTML = thead;
   document.getElementById('hlTBody').innerHTML = rows;
 
+  // Single hero chart: balance (with & without prepay) + cumulative interest saved
   const labels = base.yearly.map(y=>'Yr '+y.year);
   const baseBal = base.yearly.map(y=>y.balance);
   const prepBal = prep.yearly.map(y=>y.balance);
-
+  // Cumulative interest saved up to each year (difference in interest paid)
+  let cumBase=0, cumPrep=0;
+  const cumSaved = base.yearly.map((y,i) => {
+    cumBase += base.yearly[i].iP; cumPrep += prep.yearly[i] ? prep.yearly[i].iP : 0;
+    return Math.round(cumBase - cumPrep);
+  });
   makeChart('hlChart', {
     type:'line',
     data:{labels,datasets:[
-      {label:'Without Prepayment',data:baseBal,borderColor:'#94A3B8',backgroundColor:'rgba(148,163,184,0.07)',borderWidth:2,fill:true,tension:0.3,pointRadius:2,borderDash:[5,4]},
-      {label:'With Prepayment',data:prepBal,borderColor:SERIES[0].line,backgroundColor:SERIES[0].fill,borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}
+      {label:'Balance (no prepay)',data:baseBal,borderColor:'#94A3B8',backgroundColor:'rgba(148,163,184,0.05)',borderWidth:2,fill:true,tension:0.35,pointRadius:1,borderDash:[5,4]},
+      {label:'Balance (with prepay)',data:prepBal,borderColor:'#2563EB',backgroundColor:'rgba(37,99,235,0.08)',borderWidth:2.5,fill:true,tension:0.35,pointRadius:1},
+      {label:'Interest saved (cumulative)',data:cumSaved,borderColor:'#10B981',backgroundColor:'rgba(16,185,129,0.06)',borderWidth:2,fill:false,tension:0.35,pointRadius:1,yAxisID:'y'}
     ]},
-    options:Object.assign({}, chartOpts(yrs), {plugins:{legend:{display:true,position:'top',labels:{color:'#334155',font:{size:11},boxWidth:12,boxHeight:12,usePointStyle:true}}}})
-  });
-
-  // Complementary: where each year's EMI goes (principal vs interest) — prepayment schedule
-  makeChart('hlChart2', {
-    type:'bar',
-    data:{labels:labels,datasets:[
-      {label:'Principal Paid',data:prep.yearly.map(y=>y.pP),backgroundColor:SERIES[2].bar,borderRadius:4},
-      {label:'Interest Paid',data:prep.yearly.map(y=>y.iP),backgroundColor:SERIES[5].bar,borderRadius:4}
-    ]},
-    options:barOpts(yrs,true)
-  });
-
-  // New: balance with vs without (line comparison) — distinct colors
-  makeChart('hlChart3', {
-    type:'line',
-    data:{labels:labels,datasets:[
-      {label:'Original',data:baseBal,borderColor:SERIES[3].line,backgroundColor:SERIES[3].fill,borderWidth:2,fill:true,tension:0.3,pointRadius:2,borderDash:[6,4]},
-      {label:'With Prepayments',data:prepBal,borderColor:SERIES[2].line,backgroundColor:SERIES[2].fill,borderWidth:2.5,fill:true,tension:0.3,pointRadius:2}
-    ]},
-    options:Object.assign({}, chartOpts(yrs), {plugins:{legend:{display:true,position:'top',labels:{color:'#334155',font:{size:11},boxWidth:12,boxHeight:12,usePointStyle:true}}}})
+    options:Object.assign({}, chartOpts(labels.length), {
+      plugins:{legend:{display:true,position:'top',labels:{color:'#334155',font:{size:11},boxWidth:12,boxHeight:12,usePointStyle:true}}}
+    })
   });
 }
 
@@ -1718,7 +1791,7 @@ function calcHL() {
    reduce the outstanding principal and shorten the loan. */
 function amortize(P, mR, n, emi, preps) {
   let balance = P, totalInt = 0, totalPaid = 0, months = 0;
-  const yearly = [];
+  const yearly = [], monthly = [];
   let pP=0, iP=0, year=1, paid=false;
   // Convert prepayments to month indices (1-based) from the loan start
   const startEl = document.getElementById('hl_start_num');
@@ -1742,13 +1815,23 @@ function amortize(P, mR, n, emi, preps) {
     prepByMonth.forEach(p => {
       if (p.idx === m && balance > 0) { balance = Math.max(0, balance - p.amount); }
     });
+    // Build a label like "Jan 2024" from the loan start
+    const mLabel = monthLabel(startY, startM, m);
+    monthly.push({mLabel, emi:Math.round(emi), prin:Math.round(pm), int:Math.round(im), bal:Math.round(balance)});
     if (m % 12 === 0 || balance <= 0.5) {
       yearly.push({year, emi, pP:Math.round(pP), iP:Math.round(iP), balance:Math.round(balance)});
       pP=0; iP=0; year++;
       if (balance <= 0.5) { paid=true; }
     }
   }
-  return {yearly, totalInt:Math.round(totalInt), totalPaid:Math.round(totalPaid), nPaid:months};
+  return {yearly, monthly, totalInt:Math.round(totalInt), totalPaid:Math.round(totalPaid), nPaid:months};
+}
+function monthLabel(startY, startM, mIdx) {
+  const total = (startM-1) + (mIdx-1);
+  const y = startY + Math.floor(total/12);
+  const mo = (total % 12) + 1;
+  const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return names[mo-1] + ' ' + y;
 }
 
 /* ═══ ELIGIBILITY CALC ═══ */
