@@ -59,6 +59,66 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Calculator Schema.org for rich results in Google Search -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Calculator",
+  "name": "SIP Calculator",
+  "description": "Calculate mutual fund SIP returns for Indian investors.",
+  "acceptedInput": [
+    {"@type": "QuantitativeValue", "name": "Monthly Investment (₹)", "minValue": 500, "maxValue": 100000000},
+    {"@type": "QuantitativeValue", "name": "Annual Return (%)", "minValue": 1, "maxValue": 50},
+    {"@type": "QuantitativeValue", "name": "Investment Duration (Years)", "minValue": 1, "maxValue": 40}
+  ],
+  "result": {"@type": "QuantitativeValue", "name": "Estimated Corpus"}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Calculator",
+  "name": "Lump Sum Calculator",
+  "description": "Calculate returns on lumpsum mutual fund investment.",
+  "acceptedInput": [
+    {"@type": "QuantitativeValue", "name": "Lump Sum Amount (₹)", "minValue": 1000, "maxValue": 50000000},
+    {"@type": "QuantitativeValue", "name": "Expected Return (% p.a.)", "minValue": 1, "maxValue": 50},
+    {"@type": "QuantitativeValue", "name": "Duration (Years)", "minValue": 1, "maxValue": 40}
+  ],
+  "result": {"@type": "QuantitativeValue", "name": "Estimated Returns"}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Calculator",
+  "name": "Home Loan EMI Calculator",
+  "description": "Calculate home loan EMI, total interest, and prepayment savings.",
+  "acceptedInput": [
+    {"@type": "QuantitativeValue", "name": "Loan Amount (₹)", "minValue": 100000, "maxValue": 50000000},
+    {"@type": "QuantitativeValue", "name": "Annual Interest Rate (%)", "minValue": 1, "maxValue": 25},
+    {"@type": "QuantitativeValue", "name": "Loan Tenure (Years)", "minValue": 1, "maxValue": 30}
+  ],
+  "result": {"@type": "QuantitativeValue", "name": "Monthly EMI"}
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Calculator",
+  "name": "Multi-Phase SIP + SWP Calculator",
+  "description": "Model wealth lifecycle: SIP accumulation → compounding pause → SWP retirement income.",
+  "acceptedInput": [
+    {"@type": "QuantitativeValue", "name": "SIP Amount (₹/month)", "minValue": 500, "maxValue": 100000},
+    {"@type": "QuantitativeValue", "name": "SIP Duration (Years)", "minValue": 1, "maxValue": 20},
+    {"@type": "QuantitativeValue", "name": "Pause Duration (Years)", "minValue": 0, "maxValue": 10},
+    {"@type": "QuantitativeValue", "name": "Monthly SWP (₹)", "minValue": 1000, "maxValue": 500000},
+    {"@type": "QuantitativeValue", "name": "SWP Escalation (% p.a.)", "minValue": 0, "maxValue": 15},
+    {"@type": "QuantitativeValue", "name": "SWP Duration (Years)", "minValue": 1, "maxValue": 30}
+  ],
+  "result": {"@type": "QuantitativeValue", "name": "Corpus at End"}
+}
+</script>
 
 <style>
 
@@ -1375,7 +1435,9 @@ function showPage(id) {
   const nav = document.getElementById(navMap[id]);
   if (nav) nav.classList.add('active');
   window.scrollTo(0,0);
-  setTimeout(triggerCalc, 100);
+  // Set hash fragment for bookmarkable URLs (e.g., nidesh.com#sip)
+  location.hash = id;
+  triggerCalc();
 }
 
 let currentPage = 'home';
